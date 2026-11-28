@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,9 @@ from src.config import (
     PAPER_METADATA_PATH,
     PDF_DIR,
 )
+from src.logging_config import setup_logging
+
+logger = logging.getLogger(__name__)
 
 
 def chunk_text(
@@ -57,12 +61,18 @@ def download_papers(
         max_results=max_results,
         sort_by=arxiv.SortCriterion.Relevance,
     )
+    logger.info("Searching arXiv for %r (max %d results)", query, max_results)
     for paper in client.results(search):
         short_id = paper.get_short_id()
         if not paper.pdf_url:
             raise ValueError(f"arXiv result {short_id} has no PDF URL.")
         filename = f"{re.sub(r'[\\/]', '_', short_id)}.pdf"
-        _download_pdf(paper.pdf_url, PDF_DIR / filename)
+        try:
+            _download_pdf(paper.pdf_url, PDF_DIR / filename)
+        except OSError:
+            logger.exception("Download failed for %s, skipping", short_id)
+            continue
+        logger.debug("Downloaded %s as %s", short_id, filename)
         metadata[filename] = {
             "source": _arxiv_source_id(short_id),
             "title": paper.title,
@@ -72,6 +82,7 @@ def download_papers(
     PAPER_METADATA_PATH.write_text(
         json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    logger.info("Downloaded %d papers, metadata saved to %s", len(metadata), PAPER_METADATA_PATH)
     return len(metadata)
 
 
@@ -96,10 +107,12 @@ def ingest_papers(
 
     pdfs = sorted(pdf_dir.glob("*.pdf"))
     if not pdfs:
+        logger.error("No PDF files found in %s", pdf_dir)
         raise FileNotFoundError(
             f"No PDF files found in {pdf_dir}. Add PDFs or run with --download."
         )
 
+    logger.info("Found %d PDFs in %s, loading model %s", len(pdfs), pdf_dir, EMBEDDING_MODEL)
     model = SentenceTransformer(EMBEDDING_MODEL)
     collection = chromadb.PersistentClient(path=str(CHROMA_DIR)).get_or_create_collection(
         name=COLLECTION_NAME,
@@ -112,6 +125,7 @@ def ingest_papers(
         file_metadata: dict[str, Any] = paper_metadata.get(pdf_path.name, {})
         source = str(file_metadata.get("source", _arxiv_source_id(pdf_path.stem)))
         title = str(file_metadata.get("title", pdf_path.stem))
+        pdf_chunks = 0
         with fitz.open(pdf_path) as document:
             for page_number, page in enumerate(document, start=1):
                 chunks = [
@@ -120,6 +134,7 @@ def ingest_papers(
                     if len(chunk.strip()) >= 200
                 ]
                 if not chunks:
+                    logger.debug("%s p.%d: no usable text, skipped", pdf_path.name, page_number)
                     continue
 
                 ids = [f"{pdf_path.stem}_p{page_number}_{index}" for index in range(len(chunks))]
@@ -134,15 +149,24 @@ def ingest_papers(
                     metadatas=metadatas,
                 )
                 indexed += len(chunks)
+                pdf_chunks += len(chunks)
+
+        if pdf_chunks == 0:
+            logger.warning("%s produced no chunks (scanned or image-only PDF?)", pdf_path.name)
+        else:
+            logger.info("Indexed %s: %d chunks", pdf_path.name, pdf_chunks)
 
     if indexed == 0:
+        logger.error("No chunks extracted from any PDF in %s", pdf_dir)
         raise ValueError(
             f"No text chunks of at least 200 characters were extracted from PDFs in {pdf_dir}."
         )
+    logger.info("Indexing finished: %d chunks from %d PDFs", indexed, len(pdfs))
     return indexed
 
 
 def main() -> None:
+    setup_logging()
     parser = argparse.ArgumentParser(description="Download arXiv papers and index local PDFs.")
     parser.add_argument(
         "--download", action="store_true", help="Download relevant papers from arXiv first."
