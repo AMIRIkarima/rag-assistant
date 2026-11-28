@@ -11,18 +11,24 @@ from src.config import (
     DEFAULT_CHUNK_OVERLAP,
     DEFAULT_CHUNK_SIZE,
     EMBEDDING_MODEL,
-    PDF_DIR,
     PAPER_METADATA_PATH,
+    PDF_DIR,
 )
 
 
-def chunk_text(text: str, size: int = DEFAULT_CHUNK_SIZE, overlap: int = DEFAULT_CHUNK_OVERLAP) -> list[str]:
+def chunk_text(
+    text: str, size: int = DEFAULT_CHUNK_SIZE, overlap: int = DEFAULT_CHUNK_OVERLAP
+) -> list[str]:
     if size <= 0:
         raise ValueError("Chunk size must be greater than zero.")
     if overlap < 0 or overlap >= size:
         raise ValueError("Chunk overlap must be non-negative and smaller than the chunk size.")
     step = size - overlap
-    return [text[start : start + size] for start in range(0, len(text), step) if text[start : start + size].strip()]
+    return [
+        text[start : start + size]
+        for start in range(0, len(text), step)
+        if text[start : start + size].strip()
+    ]
 
 
 def _arxiv_source_id(value: str) -> str:
@@ -35,7 +41,9 @@ def _download_pdf(url: str, output_path: Path) -> None:
         output_path.write_bytes(response.read())
 
 
-def download_papers(max_results: int = 25, query: str = "gravitational waves LIGO detection") -> int:
+def download_papers(
+    max_results: int = 25, query: str = "gravitational waves LIGO detection"
+) -> int:
     if max_results <= 0:
         raise ValueError("max_results must be greater than zero.")
 
@@ -61,7 +69,9 @@ def download_papers(max_results: int = 25, query: str = "gravitational waves LIG
         }
 
     PAPER_METADATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    PAPER_METADATA_PATH.write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
+    PAPER_METADATA_PATH.write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     return len(metadata)
 
 
@@ -86,7 +96,9 @@ def ingest_papers(
 
     pdfs = sorted(pdf_dir.glob("*.pdf"))
     if not pdfs:
-        raise FileNotFoundError(f"No PDF files found in {pdf_dir}. Add PDFs or run with --download.")
+        raise FileNotFoundError(
+            f"No PDF files found in {pdf_dir}. Add PDFs or run with --download."
+        )
 
     model = SentenceTransformer(EMBEDDING_MODEL)
     collection = chromadb.PersistentClient(path=str(CHROMA_DIR)).get_or_create_collection(
@@ -112,8 +124,7 @@ def ingest_papers(
 
                 ids = [f"{pdf_path.stem}_p{page_number}_{index}" for index in range(len(chunks))]
                 metadatas = [
-                    {"source": source, "title": title, "page": page_number}
-                    for _ in chunks
+                    {"source": source, "title": title, "page": page_number} for _ in chunks
                 ]
                 embeddings = model.encode(chunks).tolist()
                 collection.upsert(
@@ -125,13 +136,17 @@ def ingest_papers(
                 indexed += len(chunks)
 
     if indexed == 0:
-        raise ValueError(f"No text chunks of at least 200 characters were extracted from PDFs in {pdf_dir}.")
+        raise ValueError(
+            f"No text chunks of at least 200 characters were extracted from PDFs in {pdf_dir}."
+        )
     return indexed
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download arXiv papers and index local PDFs.")
-    parser.add_argument("--download", action="store_true", help="Download relevant papers from arXiv first.")
+    parser.add_argument(
+        "--download", action="store_true", help="Download relevant papers from arXiv first."
+    )
     parser.add_argument("--max-results", type=int, default=25)
     parser.add_argument("--query", default="gravitational waves LIGO detection")
     args = parser.parse_args()

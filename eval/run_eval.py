@@ -21,9 +21,7 @@ def wilson(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
     denominator = 1 + z**2 / total
     center = (proportion + z**2 / (2 * total)) / denominator
     half_width = (
-        z
-        * math.sqrt(proportion * (1 - proportion) / total + z**2 / (4 * total**2))
-        / denominator
+        z * math.sqrt(proportion * (1 - proportion) / total + z**2 / (4 * total**2)) / denominator
     )
     return center - half_width, center + half_width
 
@@ -38,8 +36,14 @@ def load_questions(path: Path = QUESTION_PATH) -> list[dict[str, Any]]:
                 row = json.loads(line)
             except json.JSONDecodeError as error:
                 raise ValueError(f"Invalid JSON on line {line_number} of {path}.") from error
-            if not isinstance(row, dict) or not isinstance(row.get("question"), str) or not isinstance(row.get("source"), str):
-                raise ValueError(f"Line {line_number} must contain string 'question' and 'source' fields.")
+            if (
+                not isinstance(row, dict)
+                or not isinstance(row.get("question"), str)
+                or not isinstance(row.get("source"), str)
+            ):
+                raise ValueError(
+                    f"Line {line_number} must contain string 'question' and 'source' fields."
+                )
             if not row["question"].strip() or not row["source"].strip():
                 raise ValueError(f"Line {line_number} has an empty question or source.")
             rows.append(row)

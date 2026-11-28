@@ -28,10 +28,12 @@ def retrieve(question: str, k: int = 5) -> list[tuple[str, dict]]:
 
     collection = _collection()
     if collection.count() == 0:
-        raise RuntimeError("The paper collection is empty. Index papers with `python -m src.ingest` first.")
+        raise RuntimeError(
+            "The paper collection is empty. Index papers with `python -m src.ingest` first."
+        )
 
     query_embedding = _embedding_model().encode(question).tolist()
     results = collection.query(query_embeddings=[query_embedding], n_results=k)
     documents = results["documents"][0]
     metadatas = results["metadatas"][0]
-    return list(zip(documents, metadatas))
+    return list(zip(documents, metadatas, strict=True))
