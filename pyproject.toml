@@ -43,3 +43,28 @@ packages = ["src"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "eval", "README.md", "pyproject.toml", "uv.lock"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "eval", "scripts"]
+extend-exclude = ["chroma_db", "data"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (unused imports, undefined names)
+    "I",   # isort (import order)
+    "B",   # bugbear (likely bugs)
+    "UP",  # pyupgrade (modern syntax)
+    "SIM", # simplifications
+]
+
+[tool.ruff.format]
+quote-style = "double"
