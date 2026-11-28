@@ -122,7 +122,31 @@ To enable it once after cloning:
 To run all hooks manually on every file:
 
     uv run pre-commit run --all-files
- 
+
+## Logging
+
+The log level is set with the `LOG_LEVEL` environment variable
+(`DEBUG`, `INFO`, `WARNING`, `ERROR`; default `INFO`):
+
+    $env:LOG_LEVEL = "DEBUG"
+    uv run python -m src.ingest
+
+Logs go to stderr, so they do not mix with the program output. Configuration is in
+`src/logging_config.py`.
+
+| Level | What it shows |
+|---|---|
+| DEBUG | pages skipped during chunking, retrieval distances, each Mistral call attempt |
+| INFO | download and indexing progress, one line per question |
+| WARNING | Mistral retries, PDFs with no extractable text, model refusals |
+| ERROR | empty index, failed downloads, Mistral failing after 3 attempts |
+
+Third-party libraries (HTTP, ChromaDB, Hugging Face) stay at WARNING, even with
+`LOG_LEVEL=DEBUG`, so the output stays readable.
+
+Without internet access, once the embedding model is downloaded, set
+`HF_HUB_OFFLINE=1` to skip the Hugging Face network checks.
+
 ## Test
  
 The project does not have an automated test suite yet. These checks are available:
