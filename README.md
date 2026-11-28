@@ -149,9 +149,10 @@ Without internet access, once the embedding model is downloaded, set
 
 ## Test
  
-The project does not have an automated test suite yet. These checks are available:
+Unit tests (no network, no API key, no model download):
  
 ```powershell
+uv run pytest -v
 uv run python -c "import src.config; print('ok')"    # the package imports from the uv environment
 uv run python -m eval.run_eval                        # retrieval evaluation (see below)
 uv run python scripts/check_mistral_models.py         # which Mistral models the API key can use (needs MISTRAL_API_KEY, makes real API calls)
