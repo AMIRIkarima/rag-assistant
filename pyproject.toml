@@ -48,6 +48,8 @@ include = ["src", "eval", "README.md", "pyproject.toml", "uv.lock"]
 dev = [
     "pre-commit>=4.7.0",
     "ruff>=0.17.6",
+    "pytest>=8",
+    "httpx>=0.27",
 ]
 
 [tool.ruff]
@@ -69,3 +71,7 @@ select = [
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # lets tests import the `src` and `eval` packages
