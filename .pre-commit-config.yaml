@@ -1,0 +1,9 @@
+# Hooks that run automatically on every `git commit`.
+# Setup: uv run pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6  # keep in sync with the Ruff version in uv.lock
+    hooks:
+      - id: ruff-check   # lint, with safe auto-fixes
+        args: [--fix]
+      - id: ruff-format  # formatting

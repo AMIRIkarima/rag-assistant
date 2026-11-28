@@ -46,6 +46,7 @@ include = ["src", "eval", "README.md", "pyproject.toml", "uv.lock"]
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4.7.0",
     "ruff>=0.17.6",
 ]
 
