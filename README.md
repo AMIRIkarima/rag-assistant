@@ -103,6 +103,25 @@ uv run uvicorn src.api:app --reload
 ```
  
 Wait for "Application startup complete" (the first start can take a minute while the libraries load), then try `http://127.0.0.1:8000/docs` or `http://127.0.0.1:8000/ask?q=...`. The response contains the generated answer and metadata for its source excerpts. The model is instructed to cite claims using `[n]` and explicitly state when information is missing.
+
+## Static analysis and pre-commit
+
+The project uses [Ruff](https://docs.astral.sh/ruff/) for linting and formatting.
+The configuration is in `pyproject.toml` under `[tool.ruff]`.
+
+    uv sync                        # installs Ruff and pre-commit (dev dependencies)
+    uv run ruff check .            # lint
+    uv run ruff format --check .   # check formatting
+
+Ruff also runs automatically before each commit through
+[pre-commit](https://pre-commit.com/) (configuration in `.pre-commit-config.yaml`).
+To enable it once after cloning:
+
+    uv run pre-commit install
+
+To run all hooks manually on every file:
+
+    uv run pre-commit run --all-files
  
 ## Test
  
