@@ -1,5 +1,10 @@
 # Scientific Paper RAG Assistant
  
+## Documentation
+
+- Tutorial: [docs/tutorials/tutorial.md](docs/tutorials/tutorial.md)
+- Reference: see "Reference documentation" below.
+
 A research assistant for papers about gravitational waves. The project uses PyMuPDF for text extraction, Sentence Transformers for local embeddings, ChromaDB for vector search, Mistral for answer generation, and FastAPI for the API.
  
 The project is built and managed with [uv](https://docs.astral.sh/uv/): dependencies, the virtual environment, the version number and the packaging (wheel and source archive) are all driven by `pyproject.toml` and `uv.lock`.
@@ -168,6 +173,17 @@ Add at least 20 questions with verified answers and the expected arXiv ID to `ev
  
 `uv run python -m eval.run_eval` reports hit@k, its 95% Wilson confidence interval, and MRR for k = 1, 3, 5, and 10. The included questions are a starting point, not a sufficiently large evaluation set for drawing conclusions. Evaluate multiple chunk sizes and embedding models separately; record results and failures after manual review.
  
+## Reference documentation
+
+The API reference is generated from the docstrings with
+[pdoc](https://pdoc.dev/):
+
+    $env:MISTRAL_API_KEY = "dummy"   # only needed because answer.py reads it on import
+    uv run pdoc src eval -o docs/reference
+
+Then open `docs/reference/index.html`. A live version is available with
+`uv run pdoc src eval`.
+
 ## Project layout
  
 ```
@@ -204,4 +220,22 @@ Never put the Mistral API key in the image or repository.
 ## License
 
 This project is released under the [MIT License](LICENSE).
+
+## Support
+
+Questions or bugs: open an [issue](https://github.com/AMIRIkarima/rag-assistant/issues).
+
+## Contributing
+
+1. Fork the repository and create a branch.
+2. Install the tools: `uv sync` then `uv run pre-commit install`.
+3. Make sure `uv run pytest` and `uv run ruff check .` pass before opening a pull request.
+
+## Author
+
+Karima Amiri ([@AMIRIkarima](https://github.com/AMIRIkarima)).
+
+## Project status
+
+Early development (version 0.1.x), developed as a course project.
  
