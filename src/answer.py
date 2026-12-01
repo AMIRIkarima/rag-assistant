@@ -1,3 +1,5 @@
+"""Generate cited answers with Mistral from the retrieved excerpts."""
+
 import logging
 import os
 import time
@@ -22,6 +24,21 @@ SYSTEM = (
 
 
 def generate(system: str, user: str) -> str:
+    """Call the Mistral chat model, retrying up to 3 times on failure.
+
+    The wait between attempts grows (2 s, then 4 s) to cope with free-tier
+    rate limits.
+
+    Args:
+        system: The system prompt.
+        user: The user prompt (excerpts and question).
+
+    Returns:
+        The text of the model reply.
+
+    Raises:
+        Exception: The error of the last attempt, if all 3 fail.
+    """
     for attempt in range(3):
         try:
             logger.debug(
@@ -45,6 +62,15 @@ def generate(system: str, user: str) -> str:
 
 
 def answer(q):
+    """Answer a question using only the retrieved excerpts.
+
+    Args:
+        q: The question.
+
+    Returns:
+        A dict with `answer` (text citing excerpts as [n]) and `sources`
+        (one dict per excerpt with `ref`, `source`, `title` and `page`).
+    """
     logger.info("Answering question (%d chars)", len(q))
     hits = retrieve(q)
     logger.debug("Retrieved %d excerpts: %s", len(hits), [m["source"] for _, m in hits])

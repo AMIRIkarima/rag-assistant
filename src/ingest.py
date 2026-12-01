@@ -1,3 +1,5 @@
+"""Download arXiv papers, split them into chunks and index them in ChromaDB."""
+
 import argparse
 import json
 import logging
@@ -23,6 +25,23 @@ logger = logging.getLogger(__name__)
 def chunk_text(
     text: str, size: int = DEFAULT_CHUNK_SIZE, overlap: int = DEFAULT_CHUNK_OVERLAP
 ) -> list[str]:
+    """Split text into overlapping chunks of at most `size` characters.
+
+    Consecutive chunks share `overlap` characters so a sentence cut at a
+    boundary still appears whole in one of them. Blank chunks are dropped.
+
+    Args:
+        text: The text to split.
+        size: Maximum chunk length in characters. Must be positive.
+        overlap: Characters shared by consecutive chunks. Must be
+            non-negative and smaller than `size`.
+
+    Returns:
+        The non-blank chunks, in order.
+
+    Raises:
+        ValueError: If `size` or `overlap` is invalid.
+    """
     if size <= 0:
         raise ValueError("Chunk size must be greater than zero.")
     if overlap < 0 or overlap >= size:
@@ -36,10 +55,12 @@ def chunk_text(
 
 
 def _arxiv_source_id(value: str) -> str:
+    """Return the arXiv ID without the URL prefix and the version suffix (v2, v3...)."""
     return re.sub(r"v\d+$", "", value.removeprefix("https://arxiv.org/abs/"))
 
 
 def _download_pdf(url: str, output_path: Path) -> None:
+    """Download the PDF at `url` and write it to `output_path`."""
     request = Request(url, headers={"User-Agent": "scientific-paper-rag/1.0"})
     with urlopen(request, timeout=60) as response:
         output_path.write_bytes(response.read())
@@ -48,6 +69,21 @@ def _download_pdf(url: str, output_path: Path) -> None:
 def download_papers(
     max_results: int = 25, query: str = "gravitational waves LIGO detection"
 ) -> int:
+    """Download papers from arXiv and save their titles and IDs.
+
+    PDFs go to `PDF_DIR` and the metadata to `PAPER_METADATA_PATH`. A paper
+    whose download fails is logged and skipped.
+
+    Args:
+        max_results: Maximum number of papers to fetch. Must be positive.
+        query: arXiv search query.
+
+    Returns:
+        The number of papers downloaded.
+
+    Raises:
+        ValueError: If `max_results` is not positive, or a result has no PDF URL.
+    """
     if max_results <= 0:
         raise ValueError("max_results must be greater than zero.")
 
@@ -87,6 +123,7 @@ def download_papers(
 
 
 def _load_metadata() -> dict[str, dict[str, str]]:
+    """Load the `papers.json` metadata (filename -> source ID and title), or {} if absent."""
     if not PAPER_METADATA_PATH.exists():
         return {}
     with PAPER_METADATA_PATH.open(encoding="utf-8") as metadata_file:
@@ -101,6 +138,24 @@ def ingest_papers(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> int:
+    """Extract, chunk, embed and index every PDF in `pdf_dir`.
+
+    The text is extracted page by page. Chunks shorter than 200 characters
+    are discarded. The rest are embedded and upserted into the ChromaDB
+    collection, so running it twice does not create duplicates.
+
+    Args:
+        pdf_dir: Folder containing the PDF files.
+        chunk_size: Chunk length in characters.
+        chunk_overlap: Overlap between consecutive chunks.
+
+    Returns:
+        The number of chunks indexed.
+
+    Raises:
+        FileNotFoundError: If `pdf_dir` has no PDF file.
+        ValueError: If no usable text could be extracted.
+    """
     import chromadb
     import fitz
     from sentence_transformers import SentenceTransformer
@@ -166,6 +221,7 @@ def ingest_papers(
 
 
 def main() -> None:
+    """Command-line entry point: optionally download papers, then index them."""
     setup_logging()
     parser = argparse.ArgumentParser(description="Download arXiv papers and index local PDFs.")
     parser.add_argument(

@@ -1,3 +1,5 @@
+"""Retrieval evaluation: hit@k with Wilson confidence intervals, and MRR."""
+
 import json
 import math
 from pathlib import Path
@@ -10,6 +12,19 @@ K_VALUES = (1, 3, 5, 10)
 
 
 def wilson(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """Return the Wilson score confidence interval for a proportion.
+
+    Args:
+        successes: Number of successes, between 0 and `total`.
+        total: Number of trials. Must be positive.
+        z: Normal quantile (1.96 gives a 95% interval).
+
+    Returns:
+        The `(lower, upper)` bounds of the interval.
+
+    Raises:
+        ValueError: If an argument is out of range.
+    """
     if total <= 0:
         raise ValueError("total must be greater than zero.")
     if not 0 <= successes <= total:
@@ -27,6 +42,14 @@ def wilson(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def load_questions(path: Path = QUESTION_PATH) -> list[dict[str, Any]]:
+    """Read the evaluation questions from a JSON Lines file.
+
+    Each line must be an object with non-empty string fields `question`
+    and `source` (the expected arXiv ID). Blank lines are ignored.
+
+    Raises:
+        ValueError: If a line is malformed or the file has no question.
+    """
     rows: list[dict[str, Any]] = []
     with path.open(encoding="utf-8") as questions_file:
         for line_number, line in enumerate(questions_file, start=1):
@@ -53,6 +76,15 @@ def load_questions(path: Path = QUESTION_PATH) -> list[dict[str, Any]]:
 
 
 def evaluate(rows: list[dict[str, Any]], k_values: tuple[int, ...] = K_VALUES) -> None:
+    """Print hit@k, its 95% Wilson interval and MRR for each value of k.
+
+    Args:
+        rows: Questions as returned by `load_questions`.
+        k_values: The values of k to evaluate.
+
+    Raises:
+        ValueError: If `rows` is empty or a k is not positive.
+    """
     if not rows:
         raise ValueError("At least one evaluation question is required.")
     for k in k_values:

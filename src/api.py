@@ -1,3 +1,5 @@
+"""FastAPI application exposing the assistant over HTTP."""
+
 import logging
 
 from fastapi import FastAPI, HTTPException, Query
@@ -13,6 +15,11 @@ app = FastAPI(title="Scientific Paper RAG Assistant")
 
 @app.get("/ask")
 def ask(q: str = Query(min_length=1, description="Question about the indexed papers")) -> dict:
+    """Answer a question about the indexed papers.
+
+    Returns the generated answer and its sources, or HTTP 503 when the
+    index is empty.
+    """
     try:
         return answer(q)
     except RuntimeError as error:
