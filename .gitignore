@@ -7,3 +7,4 @@ data/pdfs/*.pdf
 data/papers.json
 .env
 .vscode/
+docs/reference/
