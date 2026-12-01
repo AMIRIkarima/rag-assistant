@@ -10,6 +10,8 @@ name = "rag-assistant"
 version = "0.1.1"
 description = "Retrieval-augmented assistant for scientific papers about gravitational waves."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 # Upper bound: onnxruntime (pulled in by chromadb) has no wheels for Python 3.15 yet.
 requires-python = ">=3.12,<3.15"
 authors = [{ name = "Karima Amiri", email = "karima.amiri@etu.emse.fr" }]
@@ -42,8 +44,7 @@ Repository = "https://github.com/AMIRIkarima/rag-assistant"
 packages = ["src"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "eval", "README.md", "pyproject.toml", "uv.lock"]
-
+include = ["src", "eval", "README.md", "pyproject.toml", "uv.lock", "LICENSE"]
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
