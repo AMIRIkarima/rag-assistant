@@ -237,5 +237,5 @@ Karima Amiri ([@AMIRIkarima](https://github.com/AMIRIkarima)).
 
 ## Project status
 
-Early development (version 0.1.x), developed as a course project.
+Early development (version 0.1.x), developed as a personal project.
  
