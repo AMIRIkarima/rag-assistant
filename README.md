@@ -199,4 +199,9 @@ uv export --no-hashes --no-emit-project -o requirements.txt
 ```
  
 Never put the Mistral API key in the image or repository.
+
+
+## License
+
+This project is released under the [MIT License](LICENSE).
  
